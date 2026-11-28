@@ -281,6 +281,10 @@ button.sp:active{transform:scale(.94)}
 .onl{position:absolute;bottom:-1px;left:-1px;width:13px;height:13px;border-radius:50%;border:2px solid #0b1838;background:#6b7a99}
 .onl.on{background:#3dff9a;box-shadow:0 0 8px #3dff9a}
 .spin{width:64px;height:64px;border-radius:50%;border:6px solid rgba(255,255,255,.15);border-top-color:#29e3ff;animation:spin 1s linear infinite;margin:10px auto}
+.codebox{font-family:Fredo,GSans,sans-serif;font-size:58px;letter-spacing:12px;padding:14px 10px 14px 22px;margin:14px auto 4px;border-radius:18px;background:linear-gradient(180deg,#fff,#e8f7ff);color:#14215a;border:3px dashed #29e3ff;box-shadow:0 0 30px rgba(41,227,255,.35);user-select:all;-webkit-user-select:all;width:fit-content}
+.codein{text-align:center;font-family:Fredo,GSans,sans-serif;font-size:36px;letter-spacing:10px;text-transform:uppercase}
+.dm.d4{background:linear-gradient(135deg,#10b981,#0f766e)}
+.dm .two{display:flex;gap:8px;margin-top:10px}.dm .two .btn{flex:1}
 .netbadge{font-size:12px;font-weight:800;padding:3px 9px;border-radius:9px;background:rgba(61,255,154,.15);color:#3dff9a}
 /* bottom nav: identical to lobby sketch on every page */
 .nav{padding:0;background:none;justify-content:center;pointer-events:none}
@@ -429,6 +433,8 @@ button.sp:active{transform:scale(.94)}
     <div class="row"><button class="btn ghost sm" onclick="UI.go('home')">→</button><h2 class="title grow">דו-קרב</h2><div style="width:44px"></div></div>
     <div class="dmodes">
       <button class="dm d1" onclick="MM.start()"><span class="ic">🎲</span><div class="grow"><b>יריב אקראי ברשת</b><small>נמצא לך יריב אמיתי מכל העולם</small></div></button>
+      <div class="dm d4"><span class="ic">🔑</span><div class="grow"><b>קוד משחק</b><small>צרו קוד ושלחו לחבר, או הקלידו קוד שקיבלתם</small>
+        <div class="two"><button class="btn gold sm" onclick="Code.host()">✨ צור קוד</button><button class="btn ghost sm" style="background:rgba(0,0,0,.25)" onclick="Code.enter()">⌨️ הזן קוד</button></div></div></div>
       <button class="dm d2" onclick="document.getElementById('frSearch').focus()"><span class="ic">👥</span><div class="grow"><b>שחק עם חבר</b><small>חפש חבר לפי שם, הוסף אותו ושלח הזמנה</small></div></button>
       <button class="dm d3" onclick="UI.openSetup('pvplocal')"><span class="ic">📱</span><div class="grow"><b>על אותו מסך</b><small>שני שחקנים, מכשיר אחד</small></div></button>
     </div>
@@ -2990,7 +2996,7 @@ const UI={
  r_login(){const ps=Object.values(DB.profiles).sort((a,b)=>b.lastSeen-a.lastSeen);
   $('#plist').innerHTML=ps.length?ps.map(p=>{const t=tierOf(p.rating);return`<button class="pcard" onclick="UI.login('${p.id}')"><div class="ava ${malletFamily(p.equip.mallet)?'':'red'}">${p.avatar}</div><div class="grow"><div class="pname">${esc(p.name)}</div><div class="pmeta">רמה ${p.level} · ${t[2]} ${t[1]} · <span class="num">${p.rating}</span></div></div><span class="coin">${p.coins}</span></button>`}).join('')
    :`<div class="sub" style="padding:10px 0">עדיין אין שחקנים. צרו את הראשון!</div>`},
- login(id){DB.current=id;me().lastSeen=Date.now();dbSave();SND.click();NET.stop();this.go('home');NET.boot();
+ login(id){DB.current=id;me().lastSeen=Date.now();dbSave();SND.click();NET.stop();this.go('home');NET.boot();Code.resume();
   if(Challenge.pending)setTimeout(()=>Challenge.show(),400);else if(me().lastSpin!==today())setTimeout(()=>toast('🎡 גלגל המזל היומי מחכה לך!'),600)},
  /* ---- register ---- */
  r_register(){$('#regTitle').textContent=this.regMode?'שחקן חדש':'הרשמה לליגה';$('#avgrid').innerHTML=AVATARS.map(a=>`<button class="${a===this.regAv?'sel':''}" onclick="UI.pickAv(this,'${a}')">${a}</button>`).join('');$('#regName').value='';$('#regTaunt').value='';setTimeout(()=>$('#regName').focus(),100)},
@@ -3576,7 +3582,7 @@ const Share={
     <a class="shb tg" href="https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}" target="_blank" rel="noopener"><span>✈️</span>טלגרם</a>
     <button class="shb" onclick="Share.copy()"><span>🔗</span><b id="cpyL">העתק קישור</b></button>
     ${navigator.share?`<button class="shb" onclick="Share.native()"><span>📤</span>שיתוף…</button>`:`<a class="shb" href="sms:?&body=${enc}"><span>✉️</span>SMS</a>`}
-   </div><div class="linkbox mt">${esc(url)}</div><button class="btn ghost block mt" onclick="closeModal()">סגור</button>`);
+   </div><div class="linkbox mt">${esc(url)}</div>${me()&&url===GAME_URL?`<button class="btn gold block mt" onclick="Code.host()">🔑 צור קוד לדו-קרב עם החבר</button>`:''}<button class="btn ghost block mt" onclick="closeModal()">סגור</button>`);
   try{const q=qrcode(0,'L');q.addData(url);q.make();$('#qrBox').innerHTML=`<img alt="QR" src="${q.createDataURL(4,0)}">`}catch(e){const b=$('#qrBox');if(b){b.nextElementSibling.remove();b.remove()}}},
  async copy(){const t=this.cur.text+' '+this.cur.url;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
   if(!ok){try{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(e){}}
@@ -3644,6 +3650,31 @@ const Room={ch:null,room:null,opp:null,started:false,
   const t0=Date.now(),lim=o.wait||9000;
   this.hi=setInterval(()=>{if(this.started||!this.ch){clearInterval(this.hi);return}if(!isHost)this.send('hello',NET.meInfo());if(Date.now()-t0>lim){clearInterval(this.hi);const cb=o.onFail;this.leave();cb&&cb()}},450)}};
 
+const Code={alpha:'ABCDEFGHJKMNPQRSTUVWXYZ23456789',pending:null,
+ gen(){let s='';for(const x of crypto.getRandomValues(new Uint8Array(5)))s+=this.alpha[x%this.alpha.length];return s},
+ async host(){SND.click();try{await NET.ensure()}catch(e){NET.err(e);return}
+  const c=this.gen();this.cur=c;const url=GAME_URL+'#join-'+c,text=`🏒 בוא/י לדו-קרב איתי ב-Puck Rush!\nהקוד: ${c}\nנכנסים ל"דו-קרב" ← "הזן קוד", או פשוט לוחצים על הקישור:`;this.share={url,text};
+  modal(`<div class="center"><h2 class="title">הקוד שלך לדו-קרב</h2><div class="sub mt">שלחו את הקוד לחבר. הוא נכנס ל<b>דו-קרב ← הזן קוד</b></div>
+   <div class="codebox" dir="ltr">${c}</div>
+   <div class="shgrid mt"><a class="shb wa" href="https://wa.me/?text=${encodeURIComponent(text+'\n'+url)}" target="_blank" rel="noopener"><span>💬</span>שלח בוואטסאפ</a><button class="shb" onclick="Code.copy()"><span>📋</span><b id="cdCp">העתק קוד</b></button></div>
+   ${navigator.share?`<button class="btn ghost block mt" onclick="navigator.share({title:'Puck Rush',text:Code.share.text,url:Code.share.url}).catch(()=>{})">📤 שיתוף…</button>`:''}
+   <div class="row mt" style="justify-content:center;gap:10px"><div class="spin" style="width:26px;height:26px;border-width:4px;margin:0"></div><span class="pmeta">ממתין שהחבר יזין את הקוד…</span></div>
+   <button class="btn ghost block mt" onclick="Code.cancel()">ביטול</button></div>`);
+  try{await Room.join('code-'+c,true,{wait:15*60000,onFail:()=>{closeModal();toast('⌛ פג תוקף הקוד')}})}catch(e){closeModal();NET.err(e)}},
+ async copy(){let ok=false;try{await navigator.clipboard.writeText(this.cur);ok=true}catch(e){}const l=$('#cdCp');if(l)l.textContent=ok?'✓ הועתק!':'סמנו את הקוד';if(ok)SND.coin()},
+ cancel(){Room.leave();closeModal()},
+ enter(pref){SND.click();modal(`<div class="center"><h2 class="title">הזן קוד</h2><div class="sub mt">הקלידו את 5 התווים שקיבלתם מהחבר</div>
+   <input class="inp mt codein" id="codeIn" maxlength="5" dir="ltr" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" value="${esc(pref||'')}" placeholder="•••••">
+   <div class="row mt"><button class="btn ghost grow" onclick="closeModal()">ביטול</button><button class="btn hot grow" onclick="Code.join()">⚔️ הצטרף</button></div></div>`);
+  const i=$('#codeIn');i.oninput=()=>{i.value=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'')};i.onkeydown=e=>{if(e.key==='Enter')Code.join()};
+  if(pref&&pref.length===5)setTimeout(()=>this.join(),300);else setTimeout(()=>i.focus(),100)},
+ async join(){const i=$('#codeIn'),c=(i?i.value:'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5){toast('🔑 הקוד צריך 5 תווים');return}
+  try{await NET.ensure()}catch(e){NET.err(e);return}
+  modal(`<div class="center"><div class="spin"></div><h2 class="title">מתחבר לקוד <span dir="ltr">${c}</span>…</h2></div>`);
+  try{await Room.join('code-'+c,false,{wait:8000,onFail:()=>{closeModal();toast('😕 הקוד לא נמצא. בדקו שהחבר עדיין מחכה על מסך הקוד',4500)}})}catch(e){closeModal();NET.err(e)}},
+ parse(){try{const m=(location.hash||'').match(/^#join-([A-Za-z0-9]{5})$/);if(m){this.pending=m[1].toUpperCase();history.replaceState(null,'',location.pathname+location.search)}}catch(e){}},
+ resume(){if(this.pending){const c=this.pending;this.pending=null;setTimeout(()=>this.enter(c),500)}}};
+
 const MM={ch:null,active:false,
  async start(){SND.click();this.leaveCh();try{await NET.ensure()}catch(e){NET.err(e);return}
   this.active=true;this.t0=Date.now();this.ui();const sb=NET.client(),mi=NET.meInfo();this.myTs=Date.now();
@@ -3702,13 +3733,13 @@ const Friends={list:[],
    ========================================================= */
 const Splash={ready:false,
  init(){const cl=$('#clouds');let h='';[[8,34,.9,60],[30,26,.7,80],[62,40,1,70],[78,22,.6,95],[88,36,.8,65]].forEach(([y,w,o,d],i)=>{h+=`<span class="cloud" style="top:${y}%;left:0;width:${w}%;height:${w*.42}%;opacity:${o};animation-duration:${d}s;animation-delay:-${(i*17)%d}s;z-index:${y>60?4:1}"></span>`});cl.innerHTML=h;
-  const p=me();if(p)$('#sFoot').innerHTML=`ברוך שובך, <b>${p.avatar} ${esc(p.name)}</b> · רמה ${p.level} · <span class="coin">${p.coins}</span>`;
+  if(Code.pending)$('#sFoot').innerHTML='🔑 הוזמנת לדו-קרב! לחצו שחק עכשיו';const p=me();if(p&&!Code.pending)$('#sFoot').innerHTML=`ברוך שובך, <b>${p.avatar} ${esc(p.name)}</b> · רמה ${p.level} · <span class="coin">${p.coins}</span>`;
   if(Challenge.pending)$('#sFoot').innerHTML=`⚔️ <b>${esc(Challenge.pending.n)}</b> מאתגר/ת אותך!`},
  progress(f){const i=$('#sLoad i');if(i)i.style.width=Math.round(f*100)+'%'},
  done(){this.ready=true;setTimeout(()=>{$('#sLoad').style.opacity=0;$('#sPlay').classList.remove('wait')},350)},
  go(){if(!this.ready||this.leaving)return;this.leaving=true;SND.init();SND.tone(220,.5,'sawtooth',.08,1400);SND.noise(.5,.15,3000);vibe(30);$('#scr-splash').classList.add('go');
-  setTimeout(()=>{if(DB.current&&DB.profiles[DB.current]){UI.go('home');if(Challenge.pending)setTimeout(()=>Challenge.show(),400)}else{UI.go('login');if(Challenge.pending)toast(`⚔️ ${esc(Challenge.pending.n)} מאתגר/ת אותך! הירשמו כדי לקבל את האתגר`,4500)}},620)}};
-dbLoad();Challenge.parse();UI.go('splash');Splash.init();setTimeout(()=>{if(DB.current&&DB.profiles[DB.current])NET.boot()},1500);
+  setTimeout(()=>{if(DB.current&&DB.profiles[DB.current]){UI.go('home');Code.resume();if(Challenge.pending)setTimeout(()=>Challenge.show(),400)}else{UI.go('login');if(Challenge.pending)toast(`⚔️ ${esc(Challenge.pending.n)} מאתגר/ת אותך! הירשמו כדי לקבל את האתגר`,4500)}},620)}};
+dbLoad();Challenge.parse();Code.parse();UI.go('splash');Splash.init();setTimeout(()=>{if(DB.current&&DB.profiles[DB.current])NET.boot()},1500);
 {let n=0;const tot=Object.keys(SRC).length;const t0=performance.now();
  Promise.all(Object.entries(SRC).map(([k,s])=>new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>{if(im.complete&&im.naturalWidth)IMG[k]=im;Splash.progress(++n/tot);res()};im.src=s}))).then(()=>setTimeout(()=>Splash.done(),Math.max(0,900-(performance.now()-t0))))}
 addEventListener('keydown',e=>{if(UI.cur==='splash'&&(e.code==='Enter'||e.code==='Space'))Splash.go()});
