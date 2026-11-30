@@ -3483,12 +3483,12 @@ const UI={
  /* ---- campaign ---- */
  r_duel(){Friends.render()},
  r_campaign(){const p=me();let h='';
-  BOTS.forEach((b,i)=>{const done=i<p.campaign,next=i===p.campaign,lock=i>p.campaign,ar=byId(ARENAS,b.arena);
+  BOTS.forEach((b,i)=>{const done=i<p.campaign,next=i===p.campaign,lock=i>p.campaign,ar=byId(ARENAS,p.equip.arena);
    h+=`<button class="node ${done?'done':''} ${next?'next':''} ${lock?'lock':''}" ${lock?'':`onclick="UI.botIntro(${i})"`}>
     <div class="ava ${malletFamily(b.mallet)?'':'red'}">${b.av}</div><div class="grow"><div class="pname">${i+1}. ${b.name}</div><div class="pmeta">${ar.icon} ${ar.name} · ${b.style} · <span class="num">${b.rating}</span></div></div>
     ${Chars.forBot(i)?`<img class="nodech" src="${CIMG[Chars.forBot(i).id]}" alt="">`:''}<div class="nst">${done?'✅':lock?'🔒':'<span class="coin">'+b.reward+'</span>'}</div></button>`;if(i<7)h+='<div class="conn"></div>'});
   $('#path').innerHTML=h;setTimeout(()=>{const n=document.querySelector('.node.next')||document.querySelector('.node.done');if(n)n.scrollIntoView({block:'center'})},30)},
- botIntro(i){const b=BOTS[i],ar=byId(ARENAS,b.arena),p=me(),first=i===p.campaign;SND.click();
+ botIntro(i){const b=BOTS[i],p=me(),ar=byId(ARENAS,p.equip.arena),first=i===p.campaign;SND.click();
   modal(`<div class="center"><div class="ava big ${malletFamily(b.mallet)?'':'red'}" style="margin:0 auto 10px">${b.av}</div><h2 class="title">${b.name}</h2>
    <div class="sub" style="font-style:italic;margin:6px 0 12px">"${b.quip}"</div>
    ${first&&Chars.forBot(i)?`<div class="row" style="justify-content:center;gap:8px;margin-bottom:8px"><img src="${CIMG[Chars.forBot(i).id]}" style="width:54px" alt=""><span class="pmeta">פרס: הדמות <b style="color:var(--gold)">${Chars.forBot(i).name}</b></span></div>`:''}
@@ -3503,7 +3503,7 @@ const UI={
   else{const others=Object.values(DB.profiles).filter(x=>x.id!==p.id);
    h+=`<div><div class="sec">מי היריב? (שחקן 2 — חצי עליון)</div><div class="opts mt"><button class="opt ${s.p2==='guest'?'sel':''}" onclick="UI.setup.p2='guest';UI.r_setup()">👤 אורח</button>${others.map(o=>`<button class="opt ${s.p2===o.id?'sel':''}" onclick="UI.setup.p2='${o.id}';UI.r_setup()">${o.avatar} ${esc(o.name)}</button>`).join('')}<button class="opt" style="border-style:dashed" onclick="UI.addUser('p2')">➕ שחקן חדש</button></div>
    <div class="pmeta mt">שחקן רשום יצבור גם הוא מטבעות ודירוג. ${others.length?'':'רוצים שהחבר יצבור נקודות ודירוג? הוסיפו אותו ב-➕'}</div></div>`}
-  h+=`<div><div class="sec">זירה</div><div class="arenas mt">${ARENAS.map(a=>{const own=p.owned.arenas.includes(a.id);return`<button class="ath ${s.arena===a.id?'sel':''} ${own?'':'lock'}" onclick="${own?`UI.setup.arena='${a.id}';UI.r_setup()`:`toast('🔒 אפשר לקנות את הזירה בחנות')`}"><img src="${arenaThumb(a.id)}" alt="">${own?'':'🔒 '}${a.name}</button>`}).join('')}</div>
+  h+=`<div><div class="sec">זירה</div><div class="arenas mt">${ARENAS.map(a=>{const own=p.owned.arenas.includes(a.id);return`<button class="ath ${s.arena===a.id?'sel':''} ${own?'':'lock'}" onclick="${own?`UI.setup.arena='${a.id}';me().equip.arena='${a.id}';dbSave();UI.r_setup()`:`toast('🔒 אפשר לקנות את הזירה בחנות')`}"><img src="${arenaThumb(a.id)}" alt="">${own?'':'🔒 '}${a.name}</button>`}).join('')}</div>
    <div class="pmeta">${byId(ARENAS,s.arena).desc}</div></div>`;
   h+=`<div><div class="sec">שערים לניצחון</div><div class="opts mt">${[3,5,7,10].map(g=>`<button class="opt ${s.goals===g?'sel':''}" onclick="UI.setup.goals=${g};UI.r_setup()">${g}</button>`).join('')}</div></div>`;
   if(s.mode!=='chaos')h+=`<div class="row"><div class="grow"><div class="sec" style="margin:0">⚡ בונוסים על המגרש</div><div class="pmeta">מחבט ענק, הקפאה, מגן, דיסקית כפולה…</div></div><button class="toggle ${s.power?'on':''}" onclick="UI.setup.power=!UI.setup.power;this.classList.toggle('on')"></button></div>`;
@@ -3617,6 +3617,7 @@ const Game={
   else{const d=DIFFS[opts.diff||'normal'];top={name:'המחשב · '+d.name,av:'🤖',mallet:p.equip.mallet==='red'?'cyan':'red',ai:Object.assign({},d),rating:d.rating,diff:opts.diff}}
   if(top.mallet===p.equip.mallet&&!top.bot)top.mallet=malletFamily(p.equip.mallet)?'red':'cyan';
   g.challenge=opts.challenge||null;if(opts.mode==='online'){g.goals=5;g.power=false;g.net={role:opts.role,room:opts.room,sendT:0,last:performance.now(),ev:[],snaps:[],rt:null}}
+if(opts.mode!=='online'&&p.owned.arenas.includes(p.equip.arena))arena=p.equip.arena;
 g.arena=arena;g.A=byId(ARENAS,arena);g.bg=arenaBg(arena);
   const mR=56*g.mods.malletR;
   g.pl=[{side:0,x:CX,y:FT+150,tx:CX,ty:FT+150,vx:0,vy:0,R:mR,baseR:mR,info:top,spr:malletSprite(top.mallet),col:MCOL[top.mallet],fam:malletFamily(top.mallet),frozen:0,big:0,shield:0,ai:top.ai?Object.assign({timer:0,nx:0,ny:0,aimX:CX},top.ai):null},
@@ -3699,14 +3700,22 @@ g.arena=arena;g.A=byId(ARENAS,arena);g.bg=arenaBg(arena);
   mv(g.pl[1],'ArrowUp','ArrowDown','ArrowLeft','ArrowRight');
   if(!g.pl[0].ai&&!g.net)mv(g.pl[0],'KeyW','KeyS','KeyA','KeyD');
   if(g.net&&g.net.role==='host'&&g.net.rt){const o=g.pl[0];o.tx=g.net.rt.x;o.ty=g.net.rt.y;this.clampT(o)}
-  for(const[id,q]of this.ptr){const p=g.pl[g.net?1:q.side];if(!p||p.ai)continue;p.tx=q.x;p.ty=q.y-(q.touch?(q.side?30:-30):0);this.clampT(p)}},
+  const used=new Set(),now=performance.now();for(const p of g.pl){p.fv=null}
+  for(const[id,q]of this.ptr){const p=g.pl[g.net?1:q.side];if(!p||p.ai||used.has(p)||q.x===undefined)continue;used.add(p);
+   if(q.ox===undefined){const bx=0,by=q.touch?(p.side?-34:34):0,dx=p.x-q.x,dy=p.y-q.y;
+    if(q.touch&&Math.hypot(dx,dy)<p.R*2.4){q.ox=dx;q.oy=dy}else{q.ox=bx;q.oy=by}q.bx=bx;q.by=by}
+   if(q.touch){const k=Math.min(1,dt*2.5);q.ox+=(q.bx-q.ox)*k;q.oy+=(q.by-q.oy)*k}
+   const tx=q.x+q.ox,ty=q.y+q.oy;p.tx=tx;p.ty=ty;this.clampT(p);
+   if(q.touch){q.ox+=p.tx-tx;q.oy+=p.ty-ty;const L=Math.hypot(q.ox,q.oy),M=p.R*2.4;if(L>M){q.ox*=M/L;q.oy*=M/L}}
+   const h=q.h||[];while(h.length>2&&now-h[0][0]>60)h.shift();
+   if(h.length>1&&now-h[h.length-1][0]<45){const a=h[0],b=h[h.length-1],t=Math.max(.008,(b[0]-a[0])/1000);p.fv=[(b[1]-a[1])/t,(b[2]-a[2])/t]}else p.fv=[0,0]}},
  clampT(p){p.tx=Math.max(FL+p.R,Math.min(FR-p.R,p.tx));if(p.side===0)p.ty=Math.max(FT+p.R,Math.min(CY-p.R,p.ty));else p.ty=Math.max(CY+p.R,Math.min(FB-p.R,p.ty))},
  moveMallets(dt,only){const g=this.g,ice=g.arena==='ice';
   for(const p of (only?[only]:g.pl)){const ox=p.x,oy=p.y;if(p.frozen>0){p.vx=p.vy=0;continue}this.clampT(p);
    let dx=p.tx-p.x,dy=p.ty-p.y;if(ice){dx*=Math.min(1,dt*14);dy*=Math.min(1,dt*14)}
-   const d=Math.hypot(dx,dy),mx=(p.ai?p.ai.speed*(g.mods.speed>1?1.15:1):3400)*dt;if(d>mx){dx*=mx/d;dy*=mx/d}
+   const d=Math.hypot(dx,dy),mx=(p.ai?p.ai.speed*(g.mods.speed>1?1.15:1):6200)*dt,reach=d<=mx;if(d>mx){dx*=mx/d;dy*=mx/d}
    p.x+=dx;p.y+=dy;p.x=Math.max(FL+p.R,Math.min(FR-p.R,p.x));if(p.side===0)p.y=Math.max(FT+p.R,Math.min(CY-p.R,p.y));else p.y=Math.max(CY+p.R,Math.min(FB-p.R,p.y));
-   const nvx=(p.x-ox)/dt,nvy=(p.y-oy)/dt;p.vx=p.vx*.5+nvx*.5;p.vy=p.vy*.5+nvy*.5}},
+   const nvx=(p.x-ox)/dt,nvy=(p.y-oy)/dt;if(p.fv&&reach&&!ice){const f=p.fv,c=Math.min(1,4000/Math.max(1,Math.hypot(f[0],f[1])));p.vx=p.vx*.3+f[0]*c*.7;p.vy=p.vy*.3+f[1]*c*.7}else{p.vx=p.vx*.5+nvx*.5;p.vy=p.vy*.5+nvy*.5}}},
  arenaForces(dt){const g=this.g;
   if(g.arena==='lava'){g.erupt-=dt;if(g.erupt<=0){g.erupt=9+Math.random()*5;SND.boom();g.shake=16;vibe(120);
     for(const k of g.pucks){const a=Math.random()*Math.PI*2;k.vx+=Math.cos(a)*1000;k.vy+=Math.sin(a)*1000;this.burst(k.x,k.y,['#ff3d00','#ffb000','#fff3a0'],40,600)}this.say('🌋 התפרצות!',CX,CY,'#ffb000',44,1.2)}}
@@ -3939,10 +3948,11 @@ g.arena=arena;g.A=byId(ARENAS,arena);g.bg=arenaBg(arena);
 (function(){const cv=$('#cv');
  const side=y=>y<CY?0:1;
  const down=e=>{e.preventDefault();SND.init();const g=Game.g;if(!g)return;if(g.phase==='replay'){Game.skipReplay();return}
-  const w=Game.toWorld(e.clientX,e.clientY);let s=1;if(g.pl[0].ai===null&&!g.net)s=side(w.y);Game.ptr.set(e.pointerId,{x:w.x,y:w.y,side:s,touch:e.pointerType==='touch'})};
+  const w=Game.toWorld(e.clientX,e.clientY);let s=1;if(g.pl[0].ai===null&&!g.net)s=side(w.y);Game.ptr.set(e.pointerId,{x:w.x,y:w.y,side:s,touch:e.pointerType!=='mouse',h:[[performance.now(),w.x,w.y]]});try{cv.setPointerCapture(e.pointerId)}catch(_){}};
  const move=e=>{const g=Game.g;if(!g)return;let q=Game.ptr.get(e.pointerId);const w=Game.toWorld(e.clientX,e.clientY);
-  if(!q){if(e.pointerType==='mouse'){q={side:1,touch:false};Game.ptr.set(e.pointerId,q)}else return}q.x=w.x;q.y=w.y};
- const up=e=>{if(e.pointerType!=='mouse')Game.ptr.delete(e.pointerId)};
+  if(!q){if(e.pointerType==='mouse'){q={side:1,touch:false,h:[]};Game.ptr.set(e.pointerId,q)}else return}
+  const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];const now=performance.now();if(ev.length>1){const n=ev.length;ev.forEach((c,i)=>{const p=Game.toWorld(c.clientX,c.clientY);q.h.push([now-(n-1-i)*4,p.x,p.y])})}else q.h.push([now,w.x,w.y]);if(q.h.length>24)q.h.splice(0,q.h.length-24);q.x=w.x;q.y=w.y};
+ const up=e=>{if(e.pointerType!=='mouse')Game.ptr.delete(e.pointerId);try{cv.releasePointerCapture(e.pointerId)}catch(_){}};
  cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  addEventListener('keydown',e=>{Game.keys[e.code]=true;if(Game.g){if(e.code==='Escape'||e.code==='KeyP'){Game.g.paused?Game.resume():Game.pause()}if(e.code==='Space')Game.skipReplay();if(e.code.startsWith('Arrow'))e.preventDefault()}
   if(e.code.startsWith('Arrow')&&Game.g){for(const[id,q]of Game.ptr)if(!q.touch)Game.ptr.delete(id)}});
